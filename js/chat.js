@@ -321,15 +321,20 @@
             formData.append('sharedAccount', shared ? 'true' : 'false');
             formData.append('pdfFile', file);
             const res = await csrfFetch('/api/ai/statement-review', { method: 'POST', body: formData });
-            hideLoading();
+            // Read the body before hideLoading(): everything from there to
+            // the showLoading() of the chat turn then runs without yielding,
+            // so the indicator doesn't blink off and no second send can slip
+            // in between the upload and the question.
             if (!res.ok) {
                 const data = await res.json().catch(() => ({}));
+                hideLoading();
                 renderNotice(res.status === 413
                     ? t('chat.statementTooLarge')
                     : t('chat.statementError', { message: data.message || res.statusText || String(res.status) }));
                 return null;
             }
             const review = await res.json();
+            hideLoading();
             if (!review || !review.total) {
                 renderNotice(t('chat.statementEmpty'));
                 return null;
@@ -897,8 +902,15 @@
             if (!chatLoading) pdfInput.click();
         });
         pdfInput.addEventListener('change', function () {
-            const file = pdfInput.files && pdfInput.files[0];
+            let file = pdfInput.files && pdfInput.files[0];
             if (!file) return;
+            // Some mobile file pickers hand over a .pdf with an empty MIME
+            // type. The server requires application/pdf on the upload, so
+            // label such a file instead of refusing it; whether it really is
+            // a PDF is decided when the server parses it.
+            if (file.type === '' && /\.pdf$/i.test(file.name)) {
+                file = new File([file], file.name, { type: 'application/pdf' });
+            }
             const isPdf = file.type === 'application/pdf' && /\.pdf$/i.test(file.name);
             if (!isPdf) {
                 setAttachment(null);

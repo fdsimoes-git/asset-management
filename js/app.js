@@ -1817,7 +1817,7 @@ function computeHealthMetrics(byMonth, nowYm) {
 // Individual and shared aggregates don't depend on the active view, so
 // one response serves all three views; it is refreshed whenever the
 // entries are (re)loaded.
-let coverageScopes = null;      // { start, end, scopes: { individual, shared? } }
+let coverageScopes = null;      // { start, end, current, scopes: { individual, shared? } }
 let coverageScopesSeq = 0;
 
 async function refreshCoverageScopes() {
@@ -1831,28 +1831,35 @@ async function refreshCoverageScopes() {
     const start = ymShift(nowYm, -HEALTH_WINDOW_MONTHS);
     const end = ymShift(nowYm, -1);
     try {
-        const params = new URLSearchParams({ start, end });
+        const params = new URLSearchParams({ start, end, current: nowYm });
         const response = await csrfFetch('/api/metrics/coverage?' + params.toString());
         if (seq !== coverageScopesSeq) return; // a newer refresh superseded this one
         if (!response.ok) return;              // keep whatever we showed before
         const data = await response.json();
         if (seq !== coverageScopesSeq) return;
-        coverageScopes = { start, end, scopes: (data && data.scopes) || {} };
+        coverageScopes = { start, end, current: nowYm, scopes: (data && data.scopes) || {} };
         renderCoverageSubline();
     } catch (error) {
         console.error('Error loading coverage metrics:', error);
     }
 }
 
-// Coverage for a server aggregate { balance, windowExpenses, firstMonth },
-// averaged over the window months on/after that account's first entry.
-function coverageFromAggregate(agg, start, end) {
+// Coverage for a server aggregate { balance, windowExpenses,
+// currentExpenses, firstMonth }, averaged over the window months on/after
+// that account's first entry. Must agree with computeHealthMetrics(), so
+// the sub-line shows what that account's own tile shows when it is in view.
+function coverageFromAggregate(agg, start, end, current) {
     if (!agg || !agg.firstMonth) return null;
     let monthsCounted = 0;
     for (let ym = start; ym <= end; ym = ymShift(ym, 1)) {
         if (ym >= agg.firstMonth) monthsCounted++;
     }
-    if (monthsCounted === 0) return null;
+    if (monthsCounted === 0) {
+        // No complete month yet for that account — same fallback as
+        // computeHealthMetrics: the month in progress counts as the month.
+        if (!current || agg.firstMonth > current) return null;
+        return coverageFrom(agg.balance, agg.currentExpenses || 0);
+    }
     return coverageFrom(agg.balance, agg.windowExpenses / monthsCounted);
 }
 
@@ -1872,7 +1879,7 @@ function renderCoverageSubline() {
     const labelKey = { individual: 'dash.individual', shared: 'dash.combined' };
     const locale = (typeof getLang === 'function' && getLang() === 'pt') ? 'pt-BR' : 'en-US';
     const parts = wanted.filter(name => scopes[name]).map(name => {
-        const value = coverageFromAggregate(scopes[name], coverageScopes.start, coverageScopes.end);
+        const value = coverageFromAggregate(scopes[name], coverageScopes.start, coverageScopes.end, coverageScopes.current);
         const text = value != null
             ? `${formatCoverageMonths(value, locale)} ${t('kpi.monthsUnit')}`
             : '—';
@@ -2064,7 +2071,13 @@ if (bulkSharedAccountInput) {
         if (bulkExtractedEntries.length === 0) return;
         const shared = hasPartner && bulkSharedAccountInput.checked;
         bulkExtractedEntries.forEach(entry => { entry.isCoupleExpense = shared; });
-        renderBulkPreviewTable();
+        // Tick the row checkboxes in place. Re-rendering the table would
+        // rebuild a row that is being edited from its saved values and
+        // throw away whatever was typed into it; that row has no checkbox
+        // and picks the flag up when it is saved or cancelled.
+        bulkExtractedEntriesTbody.querySelectorAll('.bulk-couple-check').forEach(checkbox => {
+            checkbox.checked = shared;
+        });
     });
 }
 

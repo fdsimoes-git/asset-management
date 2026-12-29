@@ -438,10 +438,14 @@ async function getMyShareEntries(userId, partnerId, month) {
  * @param {boolean|null} opts.coupleOnly  see above
  * @param {string}   opts.start       window start, YYYY-MM (inclusive)
  * @param {string}   opts.end         window end, YYYY-MM (inclusive)
- * @returns {Promise<{balance:number, windowExpenses:number, firstMonth:string|null}>}
+ * @param {string}   [opts.current]   month in progress, YYYY-MM. Its expenses
+ *                                    come back as `currentExpenses` — what the
+ *                                    client averages over when the account has
+ *                                    no entry on or before `end` yet.
+ * @returns {Promise<{balance:number, windowExpenses:number, currentExpenses:number, firstMonth:string|null}>}
  */
-async function getCoverageAggregates({ userIds, coupleOnly, start, end }) {
-    const params = [userIds, start, end];
+async function getCoverageAggregates({ userIds, coupleOnly, start, end, current }) {
+    const params = [userIds, start, end, current || null];
     let scopeFilter = '';
     if (coupleOnly === true || coupleOnly === false) {
         params.push(coupleOnly);
@@ -453,6 +457,7 @@ async function getCoverageAggregates({ userIds, coupleOnly, start, end }) {
         `SELECT
             COALESCE(SUM(CASE WHEN type = 'income' THEN amount ELSE -amount END), 0) AS balance,
             COALESCE(SUM(amount) FILTER (WHERE type = 'expense' AND month BETWEEN $2 AND $3), 0) AS window_expenses,
+            COALESCE(SUM(amount) FILTER (WHERE type = 'expense' AND month = $4::text), 0) AS current_expenses,
             MIN(month) AS first_month
          FROM entries
          WHERE user_id = ANY($1::bigint[])${scopeFilter}`,
@@ -462,6 +467,7 @@ async function getCoverageAggregates({ userIds, coupleOnly, start, end }) {
     return {
         balance: parseFloat(row.balance) || 0,
         windowExpenses: parseFloat(row.window_expenses) || 0,
+        currentExpenses: parseFloat(row.current_expenses) || 0,
         firstMonth: row.first_month || null
     };
 }

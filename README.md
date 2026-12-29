@@ -413,7 +413,7 @@ Available expense/income categories:
 - `POST /api/ai/confirm-{edit,delete,create}` - Confirm a pending AI-proposed edit, deletion, or new entry
 - `POST /api/ai/cancel-{edit,delete,create}` - Cancel a pending AI proposal
 - `POST /api/ai/statement-review` - Upload a PDF statement for the chat's statement check (multipart `pdfFile` + `sharedAccount`; shares the PDF upload limit: 20/h); returns recorded / missing / uncertain counts
-- `GET /api/metrics/coverage?start=YYYY-MM&end=YYYY-MM` - Balance and window expenses per account (`individual`, plus `shared` for partnered users) behind the Coverage tile
+- `GET /api/metrics/coverage?start=YYYY-MM&end=YYYY-MM[&current=YYYY-MM]` - Balance and window expenses per account (`individual`, plus `shared` for partnered users) behind the Coverage tile; `current` adds the month in progress, used for an account with no full month of history yet
 - `GET /api/ai/models` - List available models for user's AI provider (rate limited: 10/min)
 
 #### Categories (requires authentication)
