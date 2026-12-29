@@ -365,8 +365,10 @@
             setAttachment(null);
             const review = await uploadStatement(file, shared);
             if (!review) {
-                // Nothing to analyze — hand the typed question back so it isn't lost.
-                input.value = typed;
+                // Nothing to analyze — hand the typed question back so it
+                // isn't lost. The box stays editable during the upload, so
+                // leave it alone if something new was typed meanwhile.
+                if (!input.value.trim()) input.value = typed;
                 return;
             }
             // The model finds the statement through its getStatementReview
