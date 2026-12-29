@@ -153,9 +153,12 @@ const translations = {
     'chart.axisAmount': 'Amount',
     'chart.axisMonth': 'Month',
     'kpi.netWorthHelp': 'Cumulative income minus expenses across all months in view. The percentage is the month-over-month change vs the previous month\'s running total.',
-    'kpi.incomeHelp': 'Total income recorded in the latest month in view. The percentage is the month-over-month change vs the previous month.',
-    'kpi.expenseHelp': 'Total expenses recorded in the latest month in view. The percentage is the month-over-month change vs the previous month.',
-    'kpi.savingRateHelp': '(Income − Expenses) ÷ Income × 100 for the latest month. The "pts" value is the point change vs the previous month, not a percent of a percent.',
+    'kpi.coverage': 'Coverage',
+    'kpi.coverageHelp': 'How many months your current balance would last with no further income: balance (all recorded income minus expenses in this view) \u00f7 average monthly spending over the last 3 full months. The pill is the change since the end of last month. Not affected by the filters.',
+    'kpi.avgSpending': 'Avg. monthly spending',
+    'kpi.avgSpendingHelp': 'Average monthly expenses over the last 3 full months in this view. The percentage is the change vs the 3 months before that. Not affected by the filters.',
+    'kpi.savingRateHelp': '(Income \u2212 Expenses) \u00f7 Income \u00d7 100 over the last 3 full months in this view. The "pts" value is the point change vs the 3 months before that, not a percent of a percent. Not affected by the filters.',
+    'kpi.monthsUnit': 'mo',
 
     // ── Accessibility ──
     'a11y.skipToContent': 'Skip to content',
@@ -192,8 +195,6 @@ const translations = {
 
     // ── Entries table ──
     'dash.registeredEntries': 'Registered Entries',
-    'dash.totalIncome': 'Total Income',
-    'dash.totalExpenses': 'Total Expenses',
     'dash.netBalance': 'Net Balance',
     'dash.savingRate': 'Saving Rate',
     'dash.vsLastMonth': 'VS LAST MONTH',
@@ -797,9 +798,12 @@ const translations = {
     'chart.axisAmount': 'Valor',
     'chart.axisMonth': 'M\u00eas',
     'kpi.netWorthHelp': 'Receita acumulada menos despesas em todos os meses no per\u00edodo. A porcentagem \u00e9 a varia\u00e7\u00e3o m\u00eas-a-m\u00eas em rela\u00e7\u00e3o ao acumulado anterior.',
-    'kpi.incomeHelp': 'Receita registrada no \u00faltimo m\u00eas do per\u00edodo. A porcentagem \u00e9 a varia\u00e7\u00e3o m\u00eas-a-m\u00eas em rela\u00e7\u00e3o ao m\u00eas anterior.',
-    'kpi.expenseHelp': 'Despesas registradas no \u00faltimo m\u00eas do per\u00edodo. A porcentagem \u00e9 a varia\u00e7\u00e3o m\u00eas-a-m\u00eas em rela\u00e7\u00e3o ao m\u00eas anterior.',
-    'kpi.savingRateHelp': '(Receita \u2212 Despesas) \u00f7 Receita \u00d7 100 para o \u00faltimo m\u00eas. O valor em "pts" \u00e9 a varia\u00e7\u00e3o em pontos vs o m\u00eas anterior, n\u00e3o uma porcentagem de uma porcentagem.',
+    'kpi.coverage': 'Cobertura',
+    'kpi.coverageHelp': 'Por quantos meses seu saldo atual duraria sem nenhuma receita futura: saldo (todas as receitas menos despesas registradas nesta visualiza\u00e7\u00e3o) \u00f7 gasto m\u00e9dio mensal dos \u00faltimos 3 meses completos. O indicador mostra a varia\u00e7\u00e3o desde o fim do m\u00eas passado. N\u00e3o \u00e9 afetado pelos filtros.',
+    'kpi.avgSpending': 'Gasto m\u00e9dio mensal',
+    'kpi.avgSpendingHelp': 'M\u00e9dia mensal de despesas dos \u00faltimos 3 meses completos nesta visualiza\u00e7\u00e3o. A porcentagem \u00e9 a varia\u00e7\u00e3o em rela\u00e7\u00e3o aos 3 meses anteriores. N\u00e3o \u00e9 afetado pelos filtros.',
+    'kpi.savingRateHelp': '(Receita \u2212 Despesas) \u00f7 Receita \u00d7 100 nos \u00faltimos 3 meses completos nesta visualiza\u00e7\u00e3o. O valor em "pts" \u00e9 a varia\u00e7\u00e3o em pontos vs os 3 meses anteriores, n\u00e3o uma porcentagem de uma porcentagem. N\u00e3o \u00e9 afetado pelos filtros.',
+    'kpi.monthsUnit': 'meses',
 
     // \u2500\u2500 Accessibility \u2500\u2500
     'a11y.skipToContent': 'Pular para o conte\u00fado',
@@ -836,8 +840,6 @@ const translations = {
 
     // ── Entries table ──
     'dash.registeredEntries': 'Entradas Registradas',
-    'dash.totalIncome': 'Receita Total',
-    'dash.totalExpenses': 'Despesas Totais',
     'dash.netBalance': 'Saldo L\u00edquido',
     'dash.savingRate': 'Taxa de Poupan\u00e7a',
     'dash.vsLastMonth': 'VS M\u00caS ANTERIOR',

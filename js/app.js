@@ -1521,10 +1521,8 @@ function updateHeroKpis(entriesToShow, totals) {
         const sym = currencyFmt0.formatToParts(0).find(p => p.type === 'currency');
         return sym ? sym.value : (isPt ? 'R$' : '$');
     })();
-    const kpiIncomeUnit = document.getElementById('kpiIncomeUnit');
-    if (kpiIncomeUnit) kpiIncomeUnit.textContent = currencySymbol;
-    const kpiExpenseUnit = document.getElementById('kpiExpenseUnit');
-    if (kpiExpenseUnit) kpiExpenseUnit.textContent = currencySymbol;
+    const kpiAvgSpendUnit = document.getElementById('kpiAvgSpendUnit');
+    if (kpiAvgSpendUnit) kpiAvgSpendUnit.textContent = currencySymbol;
 
     // Split the bignum into "currency symbol prefix" / "integer with grouping" /
     // "decimal" parts via formatToParts so the prefix span shows the right
@@ -1550,25 +1548,10 @@ function updateHeroKpis(entriesToShow, totals) {
     const heroPre = document.getElementById('heroNetWorthPre');
     if (heroPre) heroPre.textContent = (netBalance < 0 ? '−' : '') + prefix;
 
-    // Group entries by year-month
-    const byMonth = new Map();
-    for (const e of entriesToShow) {
-        const ym = (e.month || '').slice(0, 7); // expects "YYYY-MM" or "YYYY-MM-DD"
-        if (!ym) continue;
-        if (!byMonth.has(ym)) byMonth.set(ym, { income: 0, expense: 0 });
-        const bucket = byMonth.get(ym);
-        const amt = parseFloat(e.amount) || 0;
-        if (e.type === 'income') bucket.income += amt;
-        else if (e.type === 'expense') bucket.expense += amt;
-    }
+    // Group the entries in view by year-month (drives the period label
+    // and the net-worth month-over-month delta below).
+    const byMonth = bucketEntriesByMonth(entriesToShow);
     const months = [...byMonth.keys()].sort();
-    const last6 = months.slice(-6);
-    const incomeSeries = last6.map(m => byMonth.get(m).income);
-    const expenseSeries = last6.map(m => byMonth.get(m).expense);
-    const savingSeries = last6.map(m => {
-        const b = byMonth.get(m);
-        return b.income > 0 ? Math.round(((b.income - b.expense) / b.income) * 100) : 0;
-    });
 
     // Period label = latest month in view
     const heroPeriod = document.getElementById('heroPeriodLabel');
@@ -1619,37 +1602,284 @@ function updateHeroKpis(entriesToShow, totals) {
             : '';
     }
 
-    // KPI cards: current-month income / expense / saving rate, with MoM delta
-    // and a 6-point sparkline.
-    const latestM = byMonth.get(months[months.length - 1]) || { income: 0, expense: 0 };
-    const prevM = byMonth.get(months[months.length - 2]) || { income: 0, expense: 0 };
-    const setKpi = (idValue, idDelta, idSpark, value, prev, series, opts = {}) => {
+    // KPI tiles (v4.1): Coverage / Avg monthly spending / Saving rate.
+    // Unlike the bignum above, these are "where do I stand right now"
+    // figures, so they are computed from EVERY entry of the active view
+    // (the global `entries`), not from the filtered subset — a date or
+    // category filter would otherwise turn Coverage into nonsense.
+    const health = computeHealthMetrics(bucketEntriesByMonth(entries), currentYm());
+    const dec1Fmt = new Intl.NumberFormat(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+    const signed = (n, suffix) => (n >= 0 ? '+' : '−') + dec1Fmt.format(Math.abs(n)) + suffix;
+    const renderKpi = (idValue, idDelta, idSpark, o) => {
         const valEl = document.getElementById(idValue);
-        if (valEl) valEl.textContent = opts.percent ? Math.round(value).toString() : fmt(value);
+        if (valEl) valEl.textContent = o.text;
         const deltaEl = document.getElementById(idDelta);
         if (deltaEl) {
-            if (prev === 0 || !isFinite(prev)) {
+            if (o.deltaText == null) {
                 deltaEl.textContent = '—';
                 deltaEl.classList.remove('up', 'down');
             } else {
-                // For percent-valued KPIs (e.g. saving rate) the delta is a
-                // point change, not a percent-of-percent. Showing the latter
-                // would label e.g. 10% → 20% as "+100.0 pts" instead of +10.
-                const delta = opts.percent ? (value - prev) : (((value - prev) / Math.abs(prev)) * 100);
-                const isGood = opts.invert ? (value <= prev) : (value >= prev);
-                deltaEl.textContent = (delta >= 0 ? '+' : '−') + Math.abs(delta).toFixed(1) + (opts.percent ? ' pts' : '%');
-                deltaEl.classList.toggle('up', isGood);
-                deltaEl.classList.toggle('down', !isGood);
+                deltaEl.textContent = o.deltaText;
+                deltaEl.classList.toggle('up', !!o.good);
+                deltaEl.classList.toggle('down', !o.good);
             }
         }
         const sparkEl = document.getElementById(idSpark);
-        if (sparkEl) sparkEl.innerHTML = renderSparkline(series, opts.color);
+        if (sparkEl) sparkEl.innerHTML = renderSparkline(o.series, o.color);
     };
-    setKpi('kpiIncomeValue', 'kpiIncomeDelta', 'kpiIncomeSpark', latestM.income, prevM.income, incomeSeries, { color: 'var(--positive)' });
-    setKpi('kpiExpenseValue', 'kpiExpenseDelta', 'kpiExpenseSpark', latestM.expense, prevM.expense, expenseSeries, { color: 'var(--negative)', invert: true });
-    const latestRate = latestM.income > 0 ? ((latestM.income - latestM.expense) / latestM.income) * 100 : 0;
-    const prevRate = prevM.income > 0 ? ((prevM.income - prevM.expense) / prevM.income) * 100 : 0;
-    setKpi('kpiSavingValue', 'kpiSavingDelta', 'kpiSavingSpark', latestRate, prevRate, savingSeries, { color: 'var(--primary)', percent: true });
+
+    // Coverage: months the balance lasts at the recent spending level.
+    // Delta = change vs the end of last month, in months.
+    const coverageDelta = (health.coverage != null && health.prevCoverage != null)
+        ? health.coverage - health.prevCoverage
+        : null;
+    renderKpi('kpiCoverageValue', 'kpiCoverageDelta', 'kpiCoverageSpark', {
+        text: formatCoverageMonths(health.coverage, locale),
+        deltaText: coverageDelta != null ? signed(coverageDelta, '') : null,
+        good: coverageDelta != null && coverageDelta >= 0,
+        series: health.coverageSeries,
+        color: 'var(--primary)'
+    });
+    const coverageUnit = document.getElementById('kpiCoverageUnit');
+    if (coverageUnit) coverageUnit.textContent = health.coverage != null ? t('kpi.monthsUnit') : '';
+    renderCoverageSubline();
+
+    // Avg monthly spending over the window; delta = % vs the window before
+    // it (spending less is the good direction).
+    const spendDelta = (health.avgExpense != null && health.prevAvgExpense > 0)
+        ? ((health.avgExpense - health.prevAvgExpense) / health.prevAvgExpense) * 100
+        : null;
+    renderKpi('kpiAvgSpendValue', 'kpiAvgSpendDelta', 'kpiAvgSpendSpark', {
+        text: health.avgExpense != null ? fmt(health.avgExpense) : '—',
+        deltaText: spendDelta != null ? signed(spendDelta, '%') : null,
+        good: spendDelta != null && spendDelta <= 0,
+        series: health.expenseSeries,
+        color: 'var(--negative)'
+    });
+    if (kpiAvgSpendUnit && health.avgExpense == null) kpiAvgSpendUnit.textContent = '';
+
+    // Saving rate over the window; delta is a point change, not a percent
+    // of a percent (10% → 20% is "+10.0 pts", not "+100%").
+    const savingDelta = (health.savingRate != null && health.prevSavingRate != null)
+        ? health.savingRate - health.prevSavingRate
+        : null;
+    renderKpi('kpiSavingValue', 'kpiSavingDelta', 'kpiSavingSpark', {
+        text: health.savingRate != null ? Math.round(health.savingRate).toString() : '—',
+        deltaText: savingDelta != null ? signed(savingDelta, ' pts') : null,
+        good: savingDelta != null && savingDelta >= 0,
+        series: health.savingSeries,
+        color: 'var(--positive)'
+    });
+    const savingUnit = document.getElementById('kpiSavingUnit');
+    if (savingUnit) savingUnit.textContent = health.savingRate != null ? '%' : '';
+}
+
+// ── Health metrics behind the KPI tiles (v4.1) ───────────────────────
+// Window = the HEALTH_WINDOW_MONTHS full calendar months before the
+// current one, clipped to the first month that has any entry. The month
+// in progress is left out so a half-recorded month doesn't understate
+// spending; only when no full month exists yet (a brand-new account) do
+// we fall back to the current month so the tiles aren't blank.
+const HEALTH_WINDOW_MONTHS = 3;
+const HEALTH_SPARK_POINTS = 6;
+
+function currentYm() {
+    const d = new Date();
+    return ymStr(d.getFullYear(), d.getMonth() + 1);
+}
+
+// Shift a "YYYY-MM" key by n months (n may be negative).
+function ymShift(ym, n) {
+    const idx = parseInt(ym.slice(0, 4), 10) * 12 + (parseInt(ym.slice(5, 7), 10) - 1) + n;
+    return ymStr(Math.floor(idx / 12), (idx % 12) + 1);
+}
+
+// Map "YYYY-MM" → { income, expense } for a list of entries.
+function bucketEntriesByMonth(list) {
+    const byMonth = new Map();
+    for (const e of list) {
+        const ym = (e.month || '').slice(0, 7); // expects "YYYY-MM" or "YYYY-MM-DD"
+        if (!ym) continue;
+        if (!byMonth.has(ym)) byMonth.set(ym, { income: 0, expense: 0 });
+        const bucket = byMonth.get(ym);
+        const amt = parseFloat(e.amount) || 0;
+        if (e.type === 'income') bucket.income += amt;
+        else if (e.type === 'expense') bucket.expense += amt;
+    }
+    return byMonth;
+}
+
+// The one coverage formula, shared by the active view's tile and by the
+// other-account sub-line (which gets its aggregates from the server).
+//   null → undefined (no spending to divide by)
+//   0    → nothing left to cover with
+function coverageFrom(balance, avgExpense) {
+    if (!(avgExpense > 0)) return null;
+    if (!(balance > 0)) return 0;
+    return balance / avgExpense;
+}
+
+function formatCoverageMonths(value, locale) {
+    if (value == null) return '—';
+    if (value > 99) return '99+';
+    const rounded = Math.round(value * 10) / 10;
+    return rounded < 10
+        ? new Intl.NumberFormat(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(rounded)
+        : new Intl.NumberFormat(locale, { maximumFractionDigits: 0 }).format(Math.round(value));
+}
+
+function computeHealthMetrics(byMonth, nowYm) {
+    const keys = [...byMonth.keys()].sort();
+    const firstMonth = keys.length ? keys[0] : null;
+    const bucket = (ym) => byMonth.get(ym) || { income: 0, expense: 0 };
+
+    // Totals of up to `count` calendar months ending at `endYm` (inclusive),
+    // never reaching back before the first recorded month.
+    const sumWindow = (endYm, count) => {
+        let income = 0, expense = 0, monthsCounted = 0;
+        for (let i = 0; i < count; i++) {
+            const ym = ymShift(endYm, -i);
+            if (!firstMonth || ym < firstMonth) break;
+            const b = bucket(ym);
+            income += b.income;
+            expense += b.expense;
+            monthsCounted++;
+        }
+        return { income, expense, months: monthsCounted };
+    };
+    const balanceThrough = (ym) => {
+        let total = 0;
+        for (const k of keys) {
+            if (k > ym) break;
+            const b = byMonth.get(k);
+            total += b.income - b.expense;
+        }
+        return total;
+    };
+    const rateOf = (w) => (w.income > 0 ? ((w.income - w.expense) / w.income) * 100 : null);
+
+    const lastFullMonth = ymShift(nowYm, -1);
+    let current = sumWindow(lastFullMonth, HEALTH_WINDOW_MONTHS);
+    let previous = sumWindow(ymShift(lastFullMonth, -HEALTH_WINDOW_MONTHS), HEALTH_WINDOW_MONTHS);
+    let partial = false;
+    if (current.months === 0 && firstMonth && firstMonth <= nowYm) {
+        // No complete month yet — use the month in progress.
+        const b = bucket(nowYm);
+        current = { income: b.income, expense: b.expense, months: 1 };
+        previous = { income: 0, expense: 0, months: 0 };
+        partial = true;
+    }
+
+    // Balance = everything recorded in this view (matches the unfiltered
+    // Net worth bignum), so Net worth ÷ Avg spending = Coverage.
+    const balance = keys.length ? balanceThrough(keys[keys.length - 1]) : 0;
+    const hasWindow = current.months > 0;
+    const avgExpense = hasWindow ? current.expense / current.months : null;
+
+    // Coverage as it stood at the end of month `ym`: balance up to then ÷
+    // the average of the window ending then.
+    const coverageAsOf = (ym) => {
+        const w = sumWindow(ym, HEALTH_WINDOW_MONTHS);
+        return w.months > 0 ? coverageFrom(balanceThrough(ym), w.expense / w.months) : null;
+    };
+    const coverage = hasWindow ? coverageFrom(balance, avgExpense) : null;
+    const prevCoverage = partial ? null : coverageAsOf(lastFullMonth);
+
+    // Sparklines: the last full months, oldest first.
+    const sparkMonths = [];
+    for (let i = HEALTH_SPARK_POINTS; i >= 1; i--) {
+        const ym = ymShift(nowYm, -i);
+        if (firstMonth && ym >= firstMonth) sparkMonths.push(ym);
+    }
+    const coverageSeries = sparkMonths.slice(1).map(coverageAsOf);
+    coverageSeries.push(coverage);
+
+    return {
+        balance,
+        partial,
+        windowMonths: current.months,
+        avgExpense,
+        prevAvgExpense: previous.months > 0 ? previous.expense / previous.months : null,
+        savingRate: hasWindow ? rateOf(current) : null,
+        prevSavingRate: previous.months > 0 ? rateOf(previous) : null,
+        coverage,
+        prevCoverage,
+        coverageSeries: coverageSeries.filter(v => v != null),
+        expenseSeries: sparkMonths.map(ym => bucket(ym).expense),
+        savingSeries: sparkMonths.map(ym => {
+            const b = bucket(ym);
+            return b.income > 0 ? Math.round(((b.income - b.expense) / b.income) * 100) : 0;
+        })
+    };
+}
+
+// ── Coverage of the account(s) NOT in view (partnered users) ─────────
+// Individual and shared aggregates don't depend on the active view, so
+// one response serves all three views; it is refreshed whenever the
+// entries are (re)loaded.
+let coverageScopes = null;      // { start, end, scopes: { individual, shared? } }
+let coverageScopesSeq = 0;
+
+async function refreshCoverageScopes() {
+    const seq = ++coverageScopesSeq;
+    if (!hasPartner) {
+        coverageScopes = null;
+        renderCoverageSubline();
+        return;
+    }
+    const nowYm = currentYm();
+    const start = ymShift(nowYm, -HEALTH_WINDOW_MONTHS);
+    const end = ymShift(nowYm, -1);
+    try {
+        const params = new URLSearchParams({ start, end });
+        const response = await csrfFetch('/api/metrics/coverage?' + params.toString());
+        if (seq !== coverageScopesSeq) return; // a newer refresh superseded this one
+        if (!response.ok) return;              // keep whatever we showed before
+        const data = await response.json();
+        if (seq !== coverageScopesSeq) return;
+        coverageScopes = { start, end, scopes: (data && data.scopes) || {} };
+        renderCoverageSubline();
+    } catch (error) {
+        console.error('Error loading coverage metrics:', error);
+    }
+}
+
+// Coverage for a server aggregate { balance, windowExpenses, firstMonth },
+// averaged over the window months on/after that account's first entry.
+function coverageFromAggregate(agg, start, end) {
+    if (!agg || !agg.firstMonth) return null;
+    let monthsCounted = 0;
+    for (let ym = start; ym <= end; ym = ymShift(ym, 1)) {
+        if (ym >= agg.firstMonth) monthsCounted++;
+    }
+    if (monthsCounted === 0) return null;
+    return coverageFrom(agg.balance, agg.windowExpenses / monthsCounted);
+}
+
+function renderCoverageSubline() {
+    const el = document.getElementById('kpiCoverageSub');
+    if (!el) return;
+    const scopes = coverageScopes && coverageScopes.scopes;
+    if (!hasPartner || !scopes) {
+        el.hidden = true;
+        el.textContent = '';
+        return;
+    }
+    // Show the account(s) the big number is NOT about.
+    const wanted = currentViewMode === 'individual' ? ['shared']
+        : currentViewMode === 'combined' ? ['individual']
+        : ['individual', 'shared'];
+    const labelKey = { individual: 'dash.individual', shared: 'dash.combined' };
+    const locale = (typeof getLang === 'function' && getLang() === 'pt') ? 'pt-BR' : 'en-US';
+    const parts = wanted.filter(name => scopes[name]).map(name => {
+        const value = coverageFromAggregate(scopes[name], coverageScopes.start, coverageScopes.end);
+        const text = value != null
+            ? `${formatCoverageMonths(value, locale)} ${t('kpi.monthsUnit')}`
+            : '—';
+        return `${t(labelKey[name])}: ${text}`;
+    });
+    el.hidden = parts.length === 0;
+    el.textContent = parts.join(' · ');
 }
 
 // Pure-SVG sparkline. Mirrors the shape used by the design prototype
@@ -5087,6 +5317,10 @@ document.addEventListener('DOMContentLoaded', () => {
                 updateUIForRole();
                 updateUIForPartner();
                 applyUserToShell();
+                // Entries can finish loading before we know the user has a
+                // partner, so the other-account Coverage line is (re)fetched
+                // here too. No-op for users without a partner.
+                refreshCoverageScopes();
                 // Categories are user-scoped (issue #70). Fetch them now so
                 // the chips, charts, and select dropdowns can render with
                 // the correct palette + labels. Self-heals via the GET
@@ -5244,6 +5478,10 @@ document.addEventListener('DOMContentLoaded', () => {
             if (response.ok) {
                 entries = await response.json();
                 if (seq !== loadEntriesSeq) return;
+                // Entries changed (or the view did) — refresh the Coverage
+                // of the account(s) not in view. Fire-and-forget; it has
+                // its own staleness guard and only runs for partnered users.
+                refreshCoverageScopes();
                 // In partner views the server may have auto-imported
                 // partner-only categories via ensurePartnerCategories;
                 // refresh the local list so chips/charts/dropdowns

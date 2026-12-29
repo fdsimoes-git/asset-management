@@ -450,6 +450,15 @@
             color: var(--ink-3);
             margin-right: 4px;
         }
+        /* Secondary line under a KPI value (Coverage tile: the other
+           account's coverage for partnered users). */
+        .kpi .kpi-sub {
+            font-family: var(--mono);
+            font-size: 11px;
+            font-variant-numeric: tabular-nums;
+            color: var(--ink-3);
+            margin-top: 4px;
+        }
         .kpi .spark {
             margin-top: 6px;
             min-height: 32px;
@@ -1262,6 +1271,7 @@
         }
         .kpi.is-loading .value,
         .kpi.is-loading .delta-pill,
+        .kpi.is-loading .kpi-sub,
         .kpi.is-loading .spark {
             opacity: 0.35;
             filter: blur(2px);
@@ -3226,28 +3236,29 @@
                     </div>
                 </div>
                 <div class="hero-kpis">
-                    <div class="kpi" id="kpiIncome" data-i18n-title="kpi.incomeHelp" title="Total income recorded in the latest month in view. The percentage is the month-over-month change.">
+                    <div class="kpi" id="kpiCoverage" data-i18n-title="kpi.coverageHelp" title="How many months your current balance would last with no further income: balance (all recorded income minus expenses in this view) ÷ average monthly spending over the last 3 full months. Not affected by the filters.">
                         <div class="kpi-head">
-                            <h3 data-i18n="dash.totalIncome">Total Income</h3>
-                            <span class="delta-pill" id="kpiIncomeDelta">—</span>
+                            <h3 data-i18n="kpi.coverage">Coverage</h3>
+                            <span class="delta-pill" id="kpiCoverageDelta">—</span>
                         </div>
-                        <div class="value"><span class="unit" id="kpiIncomeUnit">$</span><span id="kpiIncomeValue">0</span></div>
-                        <div class="spark" id="kpiIncomeSpark" aria-hidden="true"></div>
+                        <div class="value"><span id="kpiCoverageValue">—</span><span class="unit" id="kpiCoverageUnit" style="margin-left:4px; margin-right:0;"></span></div>
+                        <div class="kpi-sub" id="kpiCoverageSub" hidden></div>
+                        <div class="spark" id="kpiCoverageSpark" aria-hidden="true"></div>
                     </div>
-                    <div class="kpi" id="kpiExpense" data-i18n-title="kpi.expenseHelp" title="Total expenses recorded in the latest month in view. The percentage is the month-over-month change.">
+                    <div class="kpi" id="kpiAvgSpend" data-i18n-title="kpi.avgSpendingHelp" title="Average monthly expenses over the last 3 full months in this view. The percentage is the change vs the 3 months before that. Not affected by the filters.">
                         <div class="kpi-head">
-                            <h3 data-i18n="dash.totalExpenses">Total Expenses</h3>
-                            <span class="delta-pill" id="kpiExpenseDelta">—</span>
+                            <h3 data-i18n="kpi.avgSpending">Avg. monthly spending</h3>
+                            <span class="delta-pill" id="kpiAvgSpendDelta">—</span>
                         </div>
-                        <div class="value"><span class="unit" id="kpiExpenseUnit">$</span><span id="kpiExpenseValue">0</span></div>
-                        <div class="spark" id="kpiExpenseSpark" aria-hidden="true"></div>
+                        <div class="value"><span class="unit" id="kpiAvgSpendUnit">$</span><span id="kpiAvgSpendValue">0</span></div>
+                        <div class="spark" id="kpiAvgSpendSpark" aria-hidden="true"></div>
                     </div>
-                    <div class="kpi" id="kpiSaving" data-i18n-title="kpi.savingRateHelp" title="(Income − Expenses) ÷ Income × 100 for the latest month. The pts value is the point change vs the previous month, not a percent of a percent.">
+                    <div class="kpi" id="kpiSaving" data-i18n-title="kpi.savingRateHelp" title="(Income − Expenses) ÷ Income × 100 over the last 3 full months in this view. The pts value is the point change vs the 3 months before that. Not affected by the filters.">
                         <div class="kpi-head">
                             <h3 data-i18n="dash.savingRate">Saving Rate</h3>
                             <span class="delta-pill" id="kpiSavingDelta">—</span>
                         </div>
-                        <div class="value"><span id="kpiSavingValue">0</span><span class="unit" style="margin-left:4px; margin-right:0;">%</span></div>
+                        <div class="value"><span id="kpiSavingValue">—</span><span class="unit" id="kpiSavingUnit" style="margin-left:4px; margin-right:0;">%</span></div>
                         <div class="spark" id="kpiSavingSpark" aria-hidden="true"></div>
                     </div>
                 </div>

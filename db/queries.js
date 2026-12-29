@@ -422,6 +422,51 @@ async function getMyShareEntries(userId, partnerId, month) {
 }
 
 /**
+ * Aggregates behind the dashboard Coverage tile (v4.1): the all-time
+ * balance of one account scope plus its expenses inside a month window.
+ * The caller (GET /api/metrics/coverage) picks the scope; the division
+ * into "months of coverage" happens on the client so the formula lives
+ * in exactly one place.
+ *
+ * Scope selection mirrors the per-view entry helpers above:
+ *   coupleOnly = null  → every entry of `userIds` (individual, no partner)
+ *   coupleOnly = false → non-shared entries only  (individual, with partner)
+ *   coupleOnly = true  → shared entries only      (shared account, both partners)
+ *
+ * @param {object}   opts
+ * @param {number[]} opts.userIds     owner ids to include
+ * @param {boolean|null} opts.coupleOnly  see above
+ * @param {string}   opts.start       window start, YYYY-MM (inclusive)
+ * @param {string}   opts.end         window end, YYYY-MM (inclusive)
+ * @returns {Promise<{balance:number, windowExpenses:number, firstMonth:string|null}>}
+ */
+async function getCoverageAggregates({ userIds, coupleOnly, start, end }) {
+    const params = [userIds, start, end];
+    let scopeFilter = '';
+    if (coupleOnly === true || coupleOnly === false) {
+        params.push(coupleOnly);
+        scopeFilter = ` AND is_couple_expense = $${params.length}`;
+    }
+    // `month` is zero-padded YYYY-MM text, so lexical BETWEEN is a correct
+    // chronological range test (same assumption as getEntriesForExport).
+    const { rows } = await pool.query(
+        `SELECT
+            COALESCE(SUM(CASE WHEN type = 'income' THEN amount ELSE -amount END), 0) AS balance,
+            COALESCE(SUM(amount) FILTER (WHERE type = 'expense' AND month BETWEEN $2 AND $3), 0) AS window_expenses,
+            MIN(month) AS first_month
+         FROM entries
+         WHERE user_id = ANY($1::bigint[])${scopeFilter}`,
+        params
+    );
+    const row = rows[0] || {};
+    return {
+        balance: parseFloat(row.balance) || 0,
+        windowExpenses: parseFloat(row.window_expenses) || 0,
+        firstMonth: row.first_month || null
+    };
+}
+
+/**
  * Single-query report-export fetch (issue #97).
  *
  * Replaces the previous "fetch full history, then filter in Node" pattern
@@ -1411,6 +1456,7 @@ module.exports = {
     getPartnerCoupleEntries,
     getIndividualEntries,
     getMyShareEntries,
+    getCoverageAggregates,
     getEntriesForExport,
     getEntryByIdAndUser,
     findDuplicateEntry,

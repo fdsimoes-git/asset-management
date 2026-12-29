@@ -2817,6 +2817,48 @@ app.get('/api/reports/export', requireAuth, reportExportLimiter, asyncHandler(as
     });
 }));
 
+// ============ DASHBOARD METRICS (v4.1) ============
+
+// GET /api/metrics/coverage?start=YYYY-MM&end=YYYY-MM
+//
+// Per-account aggregates for the dashboard Coverage tile, so a partnered
+// user can see the coverage of the account they are NOT currently viewing
+// without downloading that view's whole entry list. The active view's
+// tiles are computed in the browser from the entries it already has.
+//
+// The client owns the window definition (the full months before its own
+// current month — same timezone reasoning as /api/budgets' `month`) and
+// the coverage formula; this endpoint only sums.
+//
+// Scopes mirror GET /api/entries:
+//   no valid partner → individual = every entry the user owns
+//   valid partner    → individual = the user's non-shared entries
+//                      shared     = both partners' shared entries
+app.get('/api/metrics/coverage', requireAuth, asyncHandler(async (req, res) => {
+    const { start, end } = req.query;
+    if (typeof start !== 'string' || typeof end !== 'string'
+        || !MONTH_FORMAT.test(start) || !MONTH_FORMAT.test(end)) {
+        return res.status(400).json({ message: 'start and end are required in YYYY-MM format.' });
+    }
+    if (start > end) {
+        return res.status(400).json({ message: 'start must not be after end.' });
+    }
+
+    const validPartner = await resolveValidPartner(req);
+    if (!validPartner) {
+        const individual = await db.getCoverageAggregates({
+            userIds: [req.user.id], coupleOnly: null, start, end
+        });
+        return res.json({ scopes: { individual } });
+    }
+
+    const [individual, shared] = await Promise.all([
+        db.getCoverageAggregates({ userIds: [req.user.id], coupleOnly: false, start, end }),
+        db.getCoverageAggregates({ userIds: [req.user.id, validPartner.id], coupleOnly: true, start, end })
+    ]);
+    res.json({ scopes: { individual, shared } });
+}));
+
 // ============ USER BUDGETS (issue #93) ============
 
 const BUDGET_OVERALL_TOKEN = '_overall';
