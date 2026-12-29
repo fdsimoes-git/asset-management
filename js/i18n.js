@@ -98,11 +98,11 @@ const translations = {
     // ── View mode ──
     'dash.viewMode': 'View Mode',
     'dash.individual': 'Individual',
-    'dash.combined': 'Combined (Couple)',
+    'dash.combined': 'Shared account',
     'dash.myShare': 'My Share',
-    'dash.myShareDescription': 'Your individual entries + half of all shared couple entries',
+    'dash.myShareDescription': 'Your individual entries + half of all shared-account entries',
     'dash.halfSharedBadge': '½ shared',
-    'dash.halfSharedTooltip': 'Shared couple entry — showing your half. In Combined (Couple) view, only the original entry owner can edit this.',
+    'dash.halfSharedTooltip': 'Shared-account entry — showing your half. In the Shared account view, only the original entry owner can edit this.',
     'dash.loadingEntries': 'Loading entries…',
 
     // ── Quick date ranges ──
@@ -199,7 +199,7 @@ const translations = {
     'dash.vsLastMonth': 'VS LAST MONTH',
     'dash.tags': 'Tags',
     'dash.action': 'Action',
-    'dash.couple': 'Couple',
+    'dash.couple': 'Shared',
     'dash.partnersEntry': "Partner's entry",
 
     // ── Sidebar / shell ──
@@ -231,8 +231,8 @@ const translations = {
     'modal.description': 'Description',
     'modal.category': 'Category',
     'modal.noCategory': '— No category —',
-    'modal.coupleExpense': 'This is a couple expense',
-    'modal.coupleHelp': 'Couple expenses will appear in the combined view for both partners.',
+    'modal.coupleExpense': 'This belongs to the shared account',
+    'modal.coupleHelp': 'Shared-account entries appear in the Shared account view for both partners.',
     'modal.addEntryBtn': 'Add Entry',
     'modal.saveChanges': 'Save Changes',
     'modal.saving': 'Saving...',
@@ -240,6 +240,8 @@ const translations = {
     // ── Bulk upload modal ──
     'bulk.title': 'Bulk Upload from PDF',
     'bulk.selectFile': 'Select PDF File',
+    'bulk.sharedAccount': 'This statement is from a shared account',
+    'bulk.sharedAccountHelp': 'Every extracted entry is marked as shared. You can still change individual rows in the preview.',
     'bulk.keyStored': 'Saved credentials will be used',
     'bulk.keyConfigured': 'Server credentials are configured',
     'bulk.keyRequired': 'AI credentials are required for the selected provider. Configure them in Settings.',
@@ -282,7 +284,7 @@ const translations = {
     'bulk.dup.fieldAmount': 'Amount',
     'bulk.dup.fieldDescription': 'Description',
     'bulk.dup.fieldCategory': 'Category',
-    'bulk.dup.fieldCouple': 'Couple expense',
+    'bulk.dup.fieldCouple': 'Shared account',
     'bulk.dup.yes': 'Yes',
     'bulk.dup.no': 'No',
 
@@ -638,7 +640,7 @@ const translations = {
     'chat.allCreatesCancelled': 'All creates cancelled.',
     'chat.createExpired': 'This create request has expired. Please request it again.',
     'chat.bulkCreateProgress': 'Creating {current} of {total}…',
-    'chat.couplePill': 'couple',
+    'chat.couplePill': 'shared',
     'chat.currentValue': 'Current',
     'chat.newValue': 'New',
   },
@@ -740,11 +742,11 @@ const translations = {
     // ── View mode ──
     'dash.viewMode': 'Modo de Visualiza\u00e7\u00e3o',
     'dash.individual': 'Individual',
-    'dash.combined': 'Combinado (Casal)',
+    'dash.combined': 'Conta compartilhada',
     'dash.myShare': 'Minha Parte',
-    'dash.myShareDescription': 'Suas entradas individuais + metade dos lan\u00e7amentos compartilhados do casal',
-    'dash.halfSharedBadge': '½ casal',
-    'dash.halfSharedTooltip': 'Lan\u00e7amento compartilhado do casal \u2014 mostrando sua metade. Na visualiza\u00e7\u00e3o Combinado (Casal), apenas quem criou a entrada original pode edit\u00e1-la.',
+    'dash.myShareDescription': 'Suas entradas individuais + metade dos lan\u00e7amentos da conta compartilhada',
+    'dash.halfSharedBadge': '½ compart.',
+    'dash.halfSharedTooltip': 'Lan\u00e7amento da conta compartilhada \u2014 mostrando sua metade. Na visualiza\u00e7\u00e3o Conta compartilhada, apenas quem criou a entrada original pode edit\u00e1-la.',
     'dash.loadingEntries': 'Carregando lan\u00e7amentos\u2026',
 
     // ── Quick date ranges ──
@@ -841,7 +843,7 @@ const translations = {
     'dash.vsLastMonth': 'VS M\u00caS ANTERIOR',
     'dash.tags': 'Tags',
     'dash.action': 'A\u00e7\u00e3o',
-    'dash.couple': 'Casal',
+    'dash.couple': 'Compartilhada',
     'dash.partnersEntry': 'Entrada do parceiro(a)',
 
     // \u2500\u2500 Sidebar / shell \u2500\u2500
@@ -873,8 +875,8 @@ const translations = {
     'modal.description': 'Descri\u00e7\u00e3o',
     'modal.category': 'Categoria',
     'modal.noCategory': '\u2014 Sem categoria \u2014',
-    'modal.coupleExpense': 'Esta \u00e9 uma despesa de casal',
-    'modal.coupleHelp': 'Despesas de casal aparecer\u00e3o na visualiza\u00e7\u00e3o combinada para ambos.',
+    'modal.coupleExpense': 'Pertence \u00e0 conta compartilhada',
+    'modal.coupleHelp': 'Lan\u00e7amentos da conta compartilhada aparecem na visualiza\u00e7\u00e3o Conta compartilhada para ambos.',
     'modal.addEntryBtn': 'Adicionar Entrada',
     'modal.saveChanges': 'Salvar Altera\u00e7\u00f5es',
     'modal.saving': 'Salvando...',
@@ -882,6 +884,8 @@ const translations = {
     // ── Bulk upload modal ──
     'bulk.title': 'Upload em Lote via PDF',
     'bulk.selectFile': 'Selecionar Arquivo PDF',
+    'bulk.sharedAccount': 'Este extrato \u00e9 de uma conta compartilhada',
+    'bulk.sharedAccountHelp': 'Todos os lan\u00e7amentos extra\u00eddos s\u00e3o marcados como compartilhados. Voc\u00ea ainda pode alterar linhas individuais na pr\u00e9-visualiza\u00e7\u00e3o.',
     'bulk.keyStored': 'Credenciais salvas ser\u00e3o utilizadas',
     'bulk.keyConfigured': 'Credenciais do servidor configuradas',
     'bulk.keyRequired': 'Credenciais de IA s\u00e3o necess\u00e1rias para o provedor selecionado. Configure em Ajustes.',
@@ -924,7 +928,7 @@ const translations = {
     'bulk.dup.fieldAmount': 'Valor',
     'bulk.dup.fieldDescription': 'Descri\u00e7\u00e3o',
     'bulk.dup.fieldCategory': 'Categoria',
-    'bulk.dup.fieldCouple': 'Despesa do casal',
+    'bulk.dup.fieldCouple': 'Conta compartilhada',
     'bulk.dup.yes': 'Sim',
     'bulk.dup.no': 'N\u00e3o',
 
@@ -1280,7 +1284,7 @@ const translations = {
     'chat.allCreatesCancelled': 'Todas as criações canceladas.',
     'chat.createExpired': 'Esta solicitação de criação expirou. Solicite novamente.',
     'chat.bulkCreateProgress': 'Criando {current} de {total}…',
-    'chat.couplePill': 'casal',
+    'chat.couplePill': 'compartilhada',
     'chat.currentValue': 'Atual',
     'chat.newValue': 'Novo',
   }

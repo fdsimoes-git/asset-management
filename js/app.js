@@ -1768,6 +1768,8 @@ const processBulkPdfBtn = document.getElementById('processBulkPdfBtn');
 const bulkExtractedEntriesTbody = document.getElementById('bulkExtractedEntries');
 const confirmBulkEntriesBtn = document.getElementById('confirmBulkEntriesBtn');
 const loadingIndicator = document.getElementById('loadingIndicator');
+const bulkSharedAccountToggle = document.getElementById('bulkSharedAccountToggle');
+const bulkSharedAccountInput = document.getElementById('bulkSharedAccount');
 
 let bulkExtractedEntries = [];
 
@@ -1813,8 +1815,28 @@ openBulkUploadModalBtn.addEventListener('click', () => {
     if (bulkCoupleHeader) {
         bulkCoupleHeader.style.display = hasPartner ? '' : 'none';
     }
+    // Shared-account flag: partners only. Pre-checked when the upload is
+    // started from the Shared account view, since that is almost always
+    // the statement the user is about to import there.
+    if (bulkSharedAccountToggle) {
+        bulkSharedAccountToggle.style.display = hasPartner ? 'block' : 'none';
+    }
+    if (bulkSharedAccountInput) {
+        bulkSharedAccountInput.checked = hasPartner && currentViewMode === 'combined';
+    }
     updateAiKeyUI();
 });
+
+// Flipping the flag after extraction re-marks every previewed row, so it
+// doubles as select-all / clear-all for the per-row Shared checkboxes.
+if (bulkSharedAccountInput) {
+    bulkSharedAccountInput.addEventListener('change', () => {
+        if (bulkExtractedEntries.length === 0) return;
+        const shared = hasPartner && bulkSharedAccountInput.checked;
+        bulkExtractedEntries.forEach(entry => { entry.isCoupleExpense = shared; });
+        renderBulkPreviewTable();
+    });
+}
 
 closeBulkUploadModalBtn.addEventListener('click', () => {
     bulkUploadModal.style.display = 'none';
@@ -2162,11 +2184,14 @@ processBulkPdfBtn.addEventListener('click', async () => {
         if (response.ok) {
             const batchEntries = await response.json();
             const validEntries = batchEntries.filter(exp => exp && exp.month && exp.amount && exp.description);
+            // A statement flagged as coming from a shared account marks
+            // every row as shared up front; rows stay individually editable.
+            const fromSharedAccount = hasPartner && !!bulkSharedAccountInput && bulkSharedAccountInput.checked;
             bulkExtractedEntries = validEntries.map(exp => ({
                 ...exp,
                 type: exp.type || 'expense',
                 tags: exp.tags || [],
-                isCoupleExpense: false
+                isCoupleExpense: fromSharedAccount
             }));
             // Preview in table with editable dropdowns
             renderBulkPreviewTable();
@@ -2685,10 +2710,11 @@ function openModal() {
     const form = document.getElementById('entryForm');
     form.reset();
     populateCategorySelect('tags', '');
-    // Reset couple expense checkbox
+    // Reset the shared-account checkbox. In the Shared account view a new
+    // entry is almost always a shared one, so it starts checked there.
     const isCoupleExpenseCheckbox = document.getElementById('isCoupleExpense');
     if (isCoupleExpenseCheckbox) {
-        isCoupleExpenseCheckbox.checked = false;
+        isCoupleExpenseCheckbox.checked = hasPartner && currentViewMode === 'combined';
     }
     modal.style.display = 'block';
     // Focus first input

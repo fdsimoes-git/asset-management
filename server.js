@@ -2665,7 +2665,9 @@ function writePdfReport(res, { entries, summary, meta }) {
     doc.moveDown(0.3);
     doc.font('Helvetica').fontSize(10).fillColor('#444');
     doc.text(`User: ${meta.username}`);
-    doc.text(`View: ${meta.viewMode}`);
+    // The `combined` view mode is presented to users as "Shared account"
+    // (v4.1); the query-string value itself is unchanged.
+    doc.text(`View: ${meta.viewMode === 'combined' ? 'shared account' : meta.viewMode}`);
     // ASCII separator — pdfkit's default Helvetica is WinAnsi-encoded and
     // doesn't have a glyph for "→", which would render as a tofu box.
     if (meta.start || meta.end) doc.text(`Period: ${meta.start || 'beginning'} to ${meta.end || 'now'}`);

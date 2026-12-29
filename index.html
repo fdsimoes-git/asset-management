@@ -2860,9 +2860,9 @@
                         <div class="couple-expense-toggle" id="coupleExpenseToggle" style="display: none;">
                             <label class="checkbox-label">
                                 <input type="checkbox" id="isCoupleExpense">
-                                <span data-i18n="modal.coupleExpense">This is a couple expense</span>
+                                <span data-i18n="modal.coupleExpense">This belongs to the shared account</span>
                             </label>
-                            <small class="help-text" data-i18n="modal.coupleHelp">Couple expenses will appear in the combined view for both partners.</small>
+                            <small class="help-text" data-i18n="modal.coupleHelp">Shared-account entries appear in the Shared account view for both partners.</small>
                         </div>
                         <button type="submit" data-i18n="modal.addEntryBtn">Add Entry</button>
                     </form>
@@ -2903,9 +2903,9 @@
                         <div class="couple-expense-toggle" id="editCoupleExpenseToggle" style="display: none;">
                             <label class="checkbox-label">
                                 <input type="checkbox" id="editIsCoupleExpense">
-                                <span data-i18n="modal.coupleExpense">This is a couple expense</span>
+                                <span data-i18n="modal.coupleExpense">This belongs to the shared account</span>
                             </label>
-                            <small class="help-text" data-i18n="modal.coupleHelp">Couple expenses will appear in the combined view for both partners.</small>
+                            <small class="help-text" data-i18n="modal.coupleHelp">Shared-account entries appear in the Shared account view for both partners.</small>
                         </div>
                         <button type="submit" data-i18n="modal.saveChanges">Save Changes</button>
                     </form>
@@ -2919,6 +2919,14 @@
                     <div class="form-group">
                         <label for="bulkPdfUpload" data-i18n="bulk.selectFile">Select PDF File</label>
                         <input type="file" id="bulkPdfUpload" accept="application/pdf" />
+                    </div>
+                    <!-- Shared-account flag (visible only for users with partners) -->
+                    <div class="couple-expense-toggle" id="bulkSharedAccountToggle" style="display: none;">
+                        <label class="checkbox-label">
+                            <input type="checkbox" id="bulkSharedAccount">
+                            <span data-i18n="bulk.sharedAccount">This statement is from a shared account</span>
+                        </label>
+                        <small class="help-text" data-i18n="bulk.sharedAccountHelp">Every extracted entry is marked as shared. You can still change individual rows in the preview.</small>
                     </div>
 
                     <!-- AI API Key status -->
@@ -2934,7 +2942,7 @@
                     <div style="max-height: 300px; overflow-y: auto; border: 1px solid var(--color-border); margin-bottom: 1rem; border-radius: var(--radius-md);">
                         <table style="width:100%;">
                             <thead>
-                                <tr><th data-i18n="common.month">Month</th><th data-i18n="common.type">Type</th><th data-i18n="common.amount">Amount</th><th data-i18n="common.description">Description</th><th data-i18n="bulk.category">Category</th><th id="bulkCoupleHeader" style="display: none;" data-i18n="dash.couple">Couple</th><th data-i18n="common.actions">Actions</th></tr>
+                                <tr><th data-i18n="common.month">Month</th><th data-i18n="common.type">Type</th><th data-i18n="common.amount">Amount</th><th data-i18n="common.description">Description</th><th data-i18n="bulk.category">Category</th><th id="bulkCoupleHeader" style="display: none;" data-i18n="dash.couple">Shared</th><th data-i18n="common.actions">Actions</th></tr>
                             </thead>
                             <tbody id="bulkExtractedEntries"></tbody>
                         </table>
@@ -3146,8 +3154,8 @@
                 <label data-i18n="dash.viewMode" class="mono tiny muted" style="margin-right: 8px; padding: 6px 0;">View Mode</label>
                 <div class="toggle-buttons" style="display: inline-flex;">
                     <button type="button" id="individualViewBtn" class="view-btn active" aria-pressed="true" data-i18n="dash.individual">Individual</button>
-                    <button type="button" id="combinedViewBtn" class="view-btn" aria-pressed="false" data-i18n="dash.combined">Combined (Couple)</button>
-                    <button type="button" id="myShareViewBtn" class="view-btn" aria-pressed="false" data-i18n="dash.myShare" data-i18n-title="dash.myShareDescription" title="Your individual entries + half of all shared couple entries">My Share</button>
+                    <button type="button" id="combinedViewBtn" class="view-btn" aria-pressed="false" data-i18n="dash.combined">Shared account</button>
+                    <button type="button" id="myShareViewBtn" class="view-btn" aria-pressed="false" data-i18n="dash.myShare" data-i18n-title="dash.myShareDescription" title="Your individual entries + half of all shared-account entries">My Share</button>
                 </div>
                 <span id="partnerInfo" class="mono tiny muted" style="margin-left: 12px;"></span>
             </div>
@@ -3244,7 +3252,7 @@
                     </div>
                 </div>
             </section>
-            <!-- Couple Expense Share (visible only in combined view) -->
+            <!-- Shared-account expense split (visible only in the Shared account / combined view) -->
             <section class="couple-share-section" id="coupleShareSection">
                 <h2 data-i18n="dash.expenseShare">Expense Share</h2>
                 <div class="couple-share-cards">
