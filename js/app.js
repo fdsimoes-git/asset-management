@@ -3080,6 +3080,11 @@ document.addEventListener('DOMContentLoaded', () => {
                         // Preserve the current page — displayEntries() clamps
                         // if the deletion emptied the last page.
                         filterEntries({ resetPage: false });
+                        // The tile recomputes from the local list; the other
+                        // account's coverage line comes from the server and
+                        // would otherwise keep the pre-delete figure (My Share
+                        // shows the account the entry was just removed from).
+                        refreshCoverageScopes();
                     } else {
                         console.error('Error deleting entry on server:', response.statusText);
                         alert(t('entry.alertDeleteFailed'));

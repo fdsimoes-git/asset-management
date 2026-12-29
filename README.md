@@ -64,7 +64,7 @@ All sponsors are listed in the [release notes](https://github.com/fdsimoes-git/a
 - **Data-Driven Insights**: AI analyzes your actual income, expenses, and spending patterns
 - **Function Calling**: AI uses 11 server-side tools (summary, category breakdown, trends, top expenses, period comparison, search, edit / delete / create entries, undo edits, statement review)
 - **Confirmation Cards**: AI-proposed edits, deletions, and new entries render as interactive Confirm/Cancel cards in the chat — nothing is saved until you confirm
-- **Statement Check (v4.1)**: Attach a PDF account or card statement with the paperclip button; the assistant compares it with your recorded entries, lists the incomes and expenses that are missing, and proposes them for confirmation. A transaction counts as recorded when an entry has the same month, type, and amount; one with the same amount in a neighbouring month is flagged to double-check instead of being proposed. Partnered users can mark the statement as coming from the shared account
+- **Statement Check (v4.1)**: Attach a PDF account or card statement with the paperclip button; the assistant compares it with your recorded entries, lists the incomes and expenses that are missing, and proposes them for confirmation. A transaction counts as recorded when an entry of the same account (personal or shared) has the same month, type, and amount; one with the same amount in a neighbouring month, or recorded under the other account, is flagged to double-check instead of being proposed. Partnered users can mark the statement as coming from the shared account
 - **Conversation History**: Chat context maintained during the session for follow-up questions
 - **Rate Limited**: 30 messages per 15-minute window per user
 
