@@ -15,6 +15,18 @@
     const sendBtn = document.getElementById('chatSendBtn');
     const closeBtn = document.getElementById('chatCloseBtn');
 
+    // Statement attachment (v4.1): a PDF picked with the paperclip waits
+    // here until the next send, when it is uploaded for the statement check.
+    const attachBtn = document.getElementById('chatAttachBtn');
+    const pdfInput = document.getElementById('chatPdfInput');
+    const attachmentEl = document.getElementById('chatAttachment');
+    const attachmentNameEl = document.getElementById('chatAttachmentName');
+    const attachmentSharedWrap = document.getElementById('chatAttachmentSharedWrap');
+    const attachmentSharedInput = document.getElementById('chatAttachmentShared');
+    const attachmentRemoveBtn = document.getElementById('chatAttachmentRemove');
+    const MAX_STATEMENT_BYTES = 10 * 1024 * 1024; // matches the server's upload limit
+    let attachedFile = null;
+
     // No visibility toggle needed — index.html is the dashboard page itself.
     // Unauthenticated users are redirected to login.html before this runs.
 
@@ -245,6 +257,7 @@
     function showLoading() {
         chatLoading = true;
         sendBtn.disabled = true;
+        if (attachBtn) attachBtn.disabled = true;
         const loader = document.createElement('div');
         loader.className = 'chat-loading';
         loader.id = 'chatLoadingIndicator';
@@ -256,6 +269,7 @@
     function hideLoading() {
         chatLoading = false;
         sendBtn.disabled = false;
+        if (attachBtn) attachBtn.disabled = false;
         const loader = document.getElementById('chatLoadingIndicator');
         if (loader) loader.remove();
     }
@@ -264,11 +278,108 @@
         messagesEl.scrollTop = messagesEl.scrollHeight;
     }
 
+    // `hasPartner` / `currentViewMode` are top-level bindings of app.js
+    // (classic scripts share them); the typeof guards keep the chat working
+    // if it is ever loaded without the dashboard script.
+    function userHasPartner() {
+        return typeof hasPartner !== 'undefined' && !!hasPartner;
+    }
+
+    function setAttachment(file) {
+        attachedFile = file || null;
+        if (pdfInput && !file) pdfInput.value = '';
+        if (!attachmentEl) return;
+        if (!file) {
+            attachmentEl.hidden = true;
+            if (attachmentNameEl) attachmentNameEl.textContent = '';
+            return;
+        }
+        if (attachmentNameEl) attachmentNameEl.textContent = file.name;
+        const partnered = userHasPartner();
+        if (attachmentSharedWrap) attachmentSharedWrap.hidden = !partnered;
+        if (attachmentSharedInput) {
+            // Default to "shared" when the user is looking at the shared account.
+            attachmentSharedInput.checked = partnered
+                && typeof currentViewMode !== 'undefined' && currentViewMode === 'combined';
+        }
+        attachmentEl.hidden = false;
+    }
+
+    // Uploads the attached statement for the AI statement check. Resolves to
+    // the server's summary ({ fileName, total, recorded, missing, uncertain })
+    // or to null when there is nothing to ask the model about — a failed
+    // upload or a PDF with no readable transactions. Either way the reason
+    // has already been shown in the chat.
+    async function uploadStatement(file, shared) {
+        // UI-only bubble: not pushed to chatMessages, so the raw file name
+        // never becomes part of the conversation sent to the model.
+        renderMessage('user', '📎 ' + file.name);
+        scrollToBottom();
+        showLoading();
+        try {
+            const formData = new FormData();
+            formData.append('sharedAccount', shared ? 'true' : 'false');
+            formData.append('pdfFile', file);
+            const res = await csrfFetch('/api/ai/statement-review', { method: 'POST', body: formData });
+            // Read the body before hideLoading(): everything from there to
+            // the showLoading() of the chat turn then runs without yielding,
+            // so the indicator doesn't blink off and no second send can slip
+            // in between the upload and the question.
+            if (!res.ok) {
+                const data = await res.json().catch(() => ({}));
+                hideLoading();
+                renderNotice(res.status === 413
+                    ? t('chat.statementTooLarge')
+                    : t('chat.statementError', { message: data.message || res.statusText || String(res.status) }));
+                return null;
+            }
+            const review = await res.json();
+            hideLoading();
+            if (!review || !review.total) {
+                renderNotice(t('chat.statementEmpty'));
+                return null;
+            }
+            renderNotice(t('chat.statementSummary', {
+                total: review.total,
+                recorded: review.recorded,
+                missing: review.missing,
+                uncertain: review.uncertain
+            }));
+            return review;
+        } catch (err) {
+            hideLoading();
+            renderNotice(t('chat.errorGeneric'));
+            return null;
+        }
+    }
+
     async function sendMessage() {
-        const text = input.value.trim();
-        if (!text || chatLoading) return;
+        const typed = input.value.trim();
+        const file = attachedFile;
+        if ((!typed && !file) || chatLoading) return;
 
         input.value = '';
+        let text = typed;
+        if (file) {
+            const shared = userHasPartner() && !!attachmentSharedInput && attachmentSharedInput.checked;
+            setAttachment(null);
+            const review = await uploadStatement(file, shared);
+            if (!review) {
+                // Nothing to analyze — hand the typed question back so it
+                // isn't lost. The box stays editable during the upload, so
+                // leave it alone if something new was typed meanwhile.
+                if (!input.value.trim()) input.value = typed;
+                return;
+            }
+            // The model finds the statement through its getStatementReview
+            // tool; the message only has to say that one was attached. The
+            // typed question is concatenated, not passed through t(): its
+            // placeholder substitution would mangle "$" sequences.
+            text = typed
+                ? t('chat.statementAttached') + ' ' + typed
+                : t('chat.statementPrompt');
+        }
+
         appendMessage('user', text);
         showLoading();
 
@@ -785,6 +896,43 @@
         });
 
         scrollToBottom();
+    }
+
+    // Statement attachment controls
+    if (attachBtn && pdfInput) {
+        attachBtn.addEventListener('click', function () {
+            if (!chatLoading) pdfInput.click();
+        });
+        pdfInput.addEventListener('change', function () {
+            let file = pdfInput.files && pdfInput.files[0];
+            if (!file) return;
+            // Some mobile file pickers hand over a .pdf with an empty MIME
+            // type. The server requires application/pdf on the upload, so
+            // label such a file instead of refusing it; whether it really is
+            // a PDF is decided when the server parses it.
+            if (file.type === '' && /\.pdf$/i.test(file.name)) {
+                file = new File([file], file.name, { type: 'application/pdf' });
+            }
+            const isPdf = file.type === 'application/pdf' && /\.pdf$/i.test(file.name);
+            if (!isPdf) {
+                setAttachment(null);
+                renderNotice(t('chat.statementNotPdf'));
+                return;
+            }
+            if (file.size > MAX_STATEMENT_BYTES) {
+                setAttachment(null);
+                renderNotice(t('chat.statementTooLarge'));
+                return;
+            }
+            setAttachment(file);
+            input.focus();
+        });
+    }
+    if (attachmentRemoveBtn) {
+        attachmentRemoveBtn.addEventListener('click', function () {
+            setAttachment(null);
+            input.focus();
+        });
     }
 
     // Event listeners
