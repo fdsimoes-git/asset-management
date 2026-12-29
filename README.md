@@ -44,9 +44,9 @@ All sponsors are listed in the [release notes](https://github.com/fdsimoes-git/a
 
 ### Couples/Partner Feature
 - **Partner Linking**: Admins can link two users as a couple
-- **View Modes**: Toggle between Individual and Combined (Couple) views
-- **Couple Expenses**: Mark entries as shared couple expenses
-- **Combined Analytics**: View aggregated finances for both partners
+- **View Modes**: Toggle between Individual, Shared account, and My Share views
+- **Shared Account (v4.1)**: Mark entries as belonging to the shared account — one at a time, or a whole statement at once with the "This statement is from a shared account" flag on Bulk PDF Upload
+- **Shared Account View**: Both partners' shared-account entries together, with their own Coverage, average-spending, and saving-rate tiles (previously "Combined (Couple)")
 - **Admin Couple Management**: Link/unlink couples from Admin Panel
 
 ### AI-Powered Processing
@@ -62,8 +62,9 @@ All sponsors are listed in the [release notes](https://github.com/fdsimoes-git/a
 ### AI Financial Advisor
 - **Chat Interface**: Floating chat widget on the dashboard for real-time financial advice
 - **Data-Driven Insights**: AI analyzes your actual income, expenses, and spending patterns
-- **Function Calling**: AI uses 8 server-side tools (summary, category breakdown, trends, top expenses, period comparison, search, edit entries, undo edits)
-- **Edit Confirmation**: AI-proposed edits render as interactive Confirm/Cancel cards in the chat
+- **Function Calling**: AI uses 11 server-side tools (summary, category breakdown, trends, top expenses, period comparison, search, edit / delete / create entries, undo edits, statement review)
+- **Confirmation Cards**: AI-proposed edits, deletions, and new entries render as interactive Confirm/Cancel cards in the chat — nothing is saved until you confirm
+- **Statement Check (v4.1)**: Attach a PDF account or card statement with the paperclip button; the assistant compares it with your recorded entries, lists the incomes and expenses that are missing, and proposes them for confirmation. A transaction counts as recorded when an entry has the same month, type, and amount; one with the same amount in a neighbouring month is flagged to double-check instead of being proposed. Partnered users can mark the statement as coming from the shared account
 - **Conversation History**: Chat context maintained during the session for follow-up questions
 - **Rate Limited**: 30 messages per 15-minute window per user
 
@@ -71,14 +72,18 @@ All sponsors are listed in the [release notes](https://github.com/fdsimoes-git/a
 1. Click "Bulk PDF Upload" in the header
 2. Ensure your AI provider is configured with an API key (via Settings)
 3. Select a PDF file (bank statement, receipt, etc.)
-4. Click "Upload and Process" to send to your AI provider
-5. Review extracted entries in the preview table
-6. Edit any entries inline (month, type, amount, description, category)
-7. Use Edit/Delete buttons to modify or remove individual rows
-8. Click "Confirm and Add Entries" to save all entries
+4. (Users with a partner) Tick "This statement is from a shared account" to mark every extracted entry as shared — it is pre-ticked when you open the upload from the Shared account view
+5. Click "Upload and Process" to send to your AI provider
+6. Review extracted entries in the preview table
+7. Edit any entries inline (month, type, amount, description, category, shared)
+8. Use Edit/Delete buttons to modify or remove individual rows
+9. Click "Confirm and Add Entries" to save all entries
 
 ### Data Visualization
-- **Hero KPIs (v3.0)**: Bignum net-worth + three KPI cards (income / expenses / saving rate) with inline sparklines, all with month-over-month delta pills.
+- **Hero KPIs (v4.1)**: Bignum net-worth + three health tiles with inline sparklines and delta pills, all measured over the last 3 full months of the active view and unaffected by the filters:
+  - **Coverage** — how many months the current balance (all recorded income − expenses) lasts at your average monthly spending with no further income. Partnered users also see the other account's coverage on the same tile (Individual ↔ Shared account)
+  - **Avg. monthly spending** — compared with the 3 months before
+  - **Saving rate** — (income − expenses) ÷ income, compared with the 3 months before
 - **Asset Progression**: Line chart showing cumulative total assets over time
 - **Monthly Comparison**: Grouped bar chart of income vs expenses per month
 - **Category Distribution**: Horizontal bar chart showing expense breakdown by category (toggle between bar and doughnut)
@@ -89,7 +94,7 @@ All sponsors are listed in the [release notes](https://github.com/fdsimoes-git/a
 ### Reports & Export (v3.0)
 - **CSV / PDF Export**: Download a report of your filtered entries from the Reports sidebar item.
 - **Format-Aware Output**: CSV is RFC-4180 quoted with formula-injection mitigation; PDF (pdfkit) includes a header, summary block (totals + saving rate), expenses-by-category breakdown, and an entries table.
-- **Filter-Respecting**: The export reuses the active dashboard date range, type, categories, and view mode (Individual / Combined / My Share).
+- **Filter-Respecting**: The export reuses the active dashboard date range, type, categories, and view mode (Individual / Shared account / My Share).
 - **Rate Limited**: 10 exports per 15-minute window per user.
 
 ### Budgets (v3.0)
@@ -405,8 +410,10 @@ Available expense/income categories:
 - `DELETE /api/entries/:id` - Delete entry
 - `POST /api/process-pdf` - Process PDF with AI (uses user's selected provider)
 - `POST /api/ai/chat` - AI financial advisor chat (rate limited: 30/15min)
-- `POST /api/ai/confirm-edit` - Confirm a pending AI-proposed edit
-- `POST /api/ai/cancel-edit` - Cancel a pending AI-proposed edit
+- `POST /api/ai/confirm-{edit,delete,create}` - Confirm a pending AI-proposed edit, deletion, or new entry
+- `POST /api/ai/cancel-{edit,delete,create}` - Cancel a pending AI proposal
+- `POST /api/ai/statement-review` - Upload a PDF statement for the chat's statement check (multipart `pdfFile` + `sharedAccount`; shares the PDF upload limit: 20/h); returns recorded / missing / uncertain counts
+- `GET /api/metrics/coverage?start=YYYY-MM&end=YYYY-MM` - Balance and window expenses per account (`individual`, plus `shared` for partnered users) behind the Coverage tile
 - `GET /api/ai/models` - List available models for user's AI provider (rate limited: 10/min)
 
 #### Categories (requires authentication)
