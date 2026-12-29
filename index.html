@@ -2408,6 +2408,61 @@
         }
         .chat-input-area button:hover { background: color-mix(in oklab, var(--primary) 88%, black); }
         .chat-input-area button:disabled { opacity: 0.5; cursor: not-allowed; }
+        /* Attach-statement button: quiet icon button next to the input. */
+        .chat-input-area .chat-attach-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 8px 10px;
+            background: var(--card);
+            color: var(--ink-2);
+            border-color: var(--line);
+        }
+        .chat-input-area .chat-attach-btn:hover {
+            background: var(--chip);
+            color: var(--ink);
+        }
+        /* The picked statement, shown above the input until it is sent. */
+        .chat-attachment {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 8px 14px;
+            border-top: 1px solid var(--line);
+            background: var(--bg-2);
+            font-size: 12px;
+            color: var(--ink-2);
+        }
+        .chat-attachment[hidden] { display: none; }
+        .chat-attachment-name {
+            flex: 1;
+            min-width: 0;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            font-family: var(--mono);
+            color: var(--ink);
+        }
+        .chat-attachment-shared {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            white-space: nowrap;
+            cursor: pointer;
+        }
+        .chat-attachment-shared[hidden] { display: none; }
+        .chat-attachment-shared input { accent-color: var(--primary); cursor: pointer; }
+        .chat-attachment-remove {
+            border: none;
+            background: transparent;
+            color: var(--ink-3);
+            font-size: 16px;
+            line-height: 1;
+            padding: 2px 6px;
+            min-height: auto;
+            cursor: pointer;
+        }
+        .chat-attachment-remove:hover { color: var(--ink); background: transparent; }
 
         .chat-loading {
             align-self: flex-start;
@@ -2752,7 +2807,20 @@
             <button id="chatCloseBtn" class="chat-close-btn" data-i18n-title="chat.close" data-i18n-aria-label="chat.close">&times;</button>
         </div>
         <div id="chatMessages" class="chat-messages"></div>
+        <!-- Statement attached for the AI statement check (v4.1) -->
+        <div id="chatAttachment" class="chat-attachment" hidden>
+            <span class="chat-attachment-name" id="chatAttachmentName"></span>
+            <label class="chat-attachment-shared" id="chatAttachmentSharedWrap" hidden>
+                <input type="checkbox" id="chatAttachmentShared">
+                <span data-i18n="chat.statementShared">Shared account</span>
+            </label>
+            <button type="button" id="chatAttachmentRemove" class="chat-attachment-remove" data-i18n-title="chat.statementRemove" data-i18n-aria-label="chat.statementRemove" title="Remove attachment" aria-label="Remove attachment">&times;</button>
+        </div>
         <div class="chat-input-area">
+            <input type="file" id="chatPdfInput" accept="application/pdf" hidden />
+            <button type="button" id="chatAttachBtn" class="chat-attach-btn" data-i18n-title="chat.attachStatement" data-i18n-aria-label="chat.attachStatement" title="Attach a PDF statement to check for missing entries" aria-label="Attach a PDF statement to check for missing entries">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
+            </button>
             <input type="text" id="chatInput" data-i18n-placeholder="chat.placeholder" data-i18n-aria-label="chat.placeholder" placeholder="Ask about your finances..." autocomplete="off" />
             <button id="chatSendBtn" data-i18n="chat.send">Send</button>
         </div>
